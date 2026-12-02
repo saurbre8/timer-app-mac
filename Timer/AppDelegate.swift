@@ -83,6 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
       clockView.stop()
 
     case "reset":
+      clockView.countingUp = false
       clockView.paused = false
       clockView.stop()
       clockView.seconds = 0
@@ -93,10 +94,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
       if clockView.timerTask != nil {
         clockView.paused = true
         clockView.stop()
-      } else if clockView.paused, clockView.seconds > 0 {
+      } else if clockView.paused, clockView.seconds > 0 || clockView.countingUp {
         clockView.updateTimerTime()
         clockView.start()
       }
+
+    case "up", "stopwatch":
+      clockView.startStopwatch()
 
     default:
       guard let seconds = self.parseTimeInput(input), seconds > 0 else { return }

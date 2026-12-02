@@ -77,6 +77,8 @@ final class MVClockView: NSView {
       }
     }
   }
+  /// True when running as a stopwatch: `seconds` is elapsed time and `timerTime` is the start date.
+  var countingUp: Bool = false
   var onTimerComplete: (() -> Void)?
   private var notificationTasks: [Task<Void, Never>] = []
   var currentTimeTask: Task<Void, Never>?
@@ -102,7 +104,10 @@ final class MVClockView: NSView {
   }
 
   private var progress: CGFloat {
-    self.invertProgressToScale(self.seconds / 60.0 / 60.0)
+    if self.countingUp {
+      return TimerLogic.stopwatchProgress(seconds: self.seconds)
+    }
+    return self.invertProgressToScale(self.seconds / 60.0 / 60.0)
   }
   var didDrag: Bool = false
 
@@ -199,6 +204,7 @@ extension MVClockView {
     } else {
       seconds -= seconds.truncatingRemainder(dividingBy: 60)
     }
+    self.countingUp = false
     self.seconds = seconds
     self.updateTimerTime()
 
@@ -213,8 +219,10 @@ extension MVClockView {
   }
 
   func handleClick() {
-    guard self.seconds > 0 else { return }
     if self.timerTask == nil {
+      // Nothing set and not paused: start counting up instead of ignoring the click.
+      if self.seconds == 0, !self.paused { self.countingUp = true }
+      guard self.seconds > 0 || self.countingUp else { return }
       self.updateTimerTime()
       self.start()
     } else {
@@ -241,7 +249,9 @@ extension MVClockView {
   }
 
   func updateTimerTime() {
-    self.timerTime = Date(timeIntervalSinceNow: Double(self.seconds))
+    // Counting down: the time the timer will end. Counting up: the time it started.
+    let offset = self.countingUp ? -Double(self.seconds) : Double(self.seconds)
+    self.timerTime = Date(timeIntervalSinceNow: offset)
   }
 
   private func updateLabels() {

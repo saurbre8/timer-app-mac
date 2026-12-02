@@ -8,6 +8,8 @@
 
 Drag the blue arrow to set a timer. Release to start! Click to pause.
 
+Click the clock (or press <kbd>enter</kbd>) while it's at zero to start a stopwatch that counts up. Click again to pause.
+
 When the time is up, a notification will show up with a nice sound.
 
 Create new timers with `CMD+N`.
@@ -35,7 +37,7 @@ Enter digits to set minutes. A decimal point specifies seconds so `2.34` is 2 mi
 | Key | Action |
 |-----|--------|
 | <kbd>backspace</kbd> or <kbd>escape</kbd> | Edit timer |
-| <kbd>enter</kbd> | Start or pause |
+| <kbd>enter</kbd> | Start or pause (at zero: start counting up) |
 | <kbd>cmd</kbd>+<kbd>n</kbd> | New timer |
 | <kbd>r</kbd> | Restart with last timer |
 | <kbd>+</kbd> or <kbd>↑</kbd> | Add a minute |
