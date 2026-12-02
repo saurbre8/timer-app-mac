@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Count-up stopwatch — click or press enter at zero to count up; `timer up` / `open "timer://up"` and AppleScript `start stopwatch` also start one
+
 ## [2.1.0] - 2026-02-07
 
 ### Added

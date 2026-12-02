@@ -27,6 +27,20 @@ enum TimerLogic {
     return (progress * (60 - scaleActual) - scaleActual + scaleOriginal) / 60
   }
 
+  // MARK: - Stopwatch (count up)
+
+  static let maxStopwatchSeconds: CGFloat = 999 * 60
+
+  /// Whole seconds elapsed between `start` and `now`, clamped to `0...maxStopwatchSeconds`.
+  static func stopwatchSeconds(since start: Date, now: Date = Date()) -> CGFloat {
+    min(maxStopwatchSeconds, max(0, round(now.timeIntervalSince(start))))
+  }
+
+  /// The ring sweeps once per hour while counting up.
+  static func stopwatchProgress(seconds: CGFloat) -> CGFloat {
+    seconds.truncatingRemainder(dividingBy: 3600) / 3600
+  }
+
   // MARK: - Display Strings
 
   static func minutesDisplayString(seconds: CGFloat) -> String {
@@ -91,6 +105,24 @@ enum TimerLogic {
   }
 
   // MARK: - Accessibility
+
+  static func accessibilityStatus(
+    seconds: CGFloat,
+    isRunning: Bool,
+    isPaused: Bool,
+    countingUp: Bool
+  ) -> String {
+    let totalSeconds = Int(seconds)
+    let timeDescription = accessibilityTimeDescription(minutes: totalSeconds / 60, seconds: totalSeconds % 60)
+
+    if countingUp {
+      if isPaused { return "Paused at \(timeDescription)" }
+      return isRunning ? "\(timeDescription) elapsed" : timeDescription
+    }
+    if seconds <= 0, !isRunning { return "Ready" }
+    if isPaused { return "Paused at \(timeDescription)" }
+    return isRunning ? "\(timeDescription) remaining" : timeDescription
+  }
 
   static func accessibilityTimeDescription(minutes: Int, seconds: Int) -> String {
     if minutes > 0, seconds > 0 {

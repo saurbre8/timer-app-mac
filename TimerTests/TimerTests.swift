@@ -256,4 +256,55 @@ final class TimerLogicTests: XCTestCase {
   func testAccessibilityTimeDescriptionZero() {
     XCTAssertEqual(TimerLogic.accessibilityTimeDescription(minutes: 0, seconds: 0), "0 seconds")
   }
+
+  // MARK: - Stopwatch
+
+  func testStopwatchSecondsRoundsElapsedTime() {
+    let start = Date(timeIntervalSince1970: 1000)
+    XCTAssertEqual(TimerLogic.stopwatchSeconds(since: start, now: start.addingTimeInterval(42.4)), 42)
+    XCTAssertEqual(TimerLogic.stopwatchSeconds(since: start, now: start.addingTimeInterval(42.6)), 43)
+  }
+
+  func testStopwatchSecondsNeverNegative() {
+    let start = Date(timeIntervalSince1970: 1000)
+    XCTAssertEqual(TimerLogic.stopwatchSeconds(since: start, now: start.addingTimeInterval(-5)), 0)
+  }
+
+  func testStopwatchSecondsClampsToMax() {
+    let start = Date(timeIntervalSince1970: 1000)
+    let result = TimerLogic.stopwatchSeconds(since: start, now: start.addingTimeInterval(999 * 60 + 500))
+    XCTAssertEqual(result, TimerLogic.maxStopwatchSeconds)
+  }
+
+  func testStopwatchProgressSweepsOncePerHour() {
+    XCTAssertEqual(TimerLogic.stopwatchProgress(seconds: 0), 0)
+    XCTAssertEqual(TimerLogic.stopwatchProgress(seconds: 900), 0.25, accuracy: 1e-10)
+    XCTAssertEqual(TimerLogic.stopwatchProgress(seconds: 3600), 0)
+    XCTAssertEqual(TimerLogic.stopwatchProgress(seconds: 3600 + 1800), 0.5, accuracy: 1e-10)
+  }
+
+  // MARK: - accessibilityStatus
+
+  func testAccessibilityStatusCountdown() {
+    XCTAssertEqual(
+      TimerLogic.accessibilityStatus(seconds: 0, isRunning: false, isPaused: false, countingUp: false), "Ready")
+    XCTAssertEqual(
+      TimerLogic.accessibilityStatus(seconds: 90, isRunning: true, isPaused: false, countingUp: false),
+      "1 minutes 30 seconds remaining")
+    XCTAssertEqual(
+      TimerLogic.accessibilityStatus(seconds: 90, isRunning: false, isPaused: true, countingUp: false),
+      "Paused at 1 minutes 30 seconds")
+  }
+
+  func testAccessibilityStatusStopwatch() {
+    XCTAssertEqual(
+      TimerLogic.accessibilityStatus(seconds: 0, isRunning: true, isPaused: false, countingUp: true),
+      "0 seconds elapsed")
+    XCTAssertEqual(
+      TimerLogic.accessibilityStatus(seconds: 125, isRunning: true, isPaused: false, countingUp: true),
+      "2 minutes 5 seconds elapsed")
+    XCTAssertEqual(
+      TimerLogic.accessibilityStatus(seconds: 125, isRunning: false, isPaused: true, countingUp: true),
+      "Paused at 2 minutes 5 seconds")
+  }
 }

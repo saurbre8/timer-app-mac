@@ -37,6 +37,7 @@ extension MVClockView {
       newSeconds -= newSeconds.truncatingRemainder(dividingBy: 60)
     }
 
+    self.countingUp = false
     self.seconds = newSeconds
     self.updateTimerTime()
   }
@@ -78,6 +79,7 @@ extension MVClockView {
 
       case "r":
         if self.timerTask == nil, !self.paused, let seconds = self.lastTimerSeconds {
+          self.countingUp = false
           self.seconds = seconds
           self.handleClick()
         }
@@ -94,6 +96,7 @@ extension MVClockView {
   }
 
   private func resetTimer() {
+    self.countingUp = false
     self.paused = false
     self.stop()
     self.seconds = 0
@@ -104,6 +107,7 @@ extension MVClockView {
   private func handleBackspace() {
     let currentSeconds = self.seconds.truncatingRemainder(dividingBy: 60)
     let currentMinutes = floor(self.seconds / 60)
+    self.countingUp = false
     self.paused = false
     self.stop()
     self.seconds = TimerLogic.processBackspace(
@@ -127,6 +131,7 @@ extension MVClockView {
       inputSeconds: self.inputSeconds
     )
     if result.accepted {
+      self.countingUp = false
       self.paused = false
       self.stop()
       self.seconds = result.seconds
@@ -139,8 +144,10 @@ extension MVClockView {
 
 extension MVClockView {
   func start() {
-    guard self.seconds > 0 else { return }
-    self.lastTimerSeconds = self.seconds
+    guard self.seconds > 0 || self.countingUp else { return }
+    if !self.countingUp {
+      self.lastTimerSeconds = self.seconds
+    }
 
     self.paused = false
     self.stop()
@@ -163,6 +170,7 @@ extension MVClockView {
   }
 
   func startTimer(seconds: CGFloat) {
+    self.countingUp = false
     self.paused = false
     self.stop()
     self.seconds = seconds
@@ -170,8 +178,27 @@ extension MVClockView {
     self.start()
   }
 
+  /// Reset to zero and start counting up.
+  func startStopwatch() {
+    self.paused = false
+    self.stop()
+    self.countingUp = true
+    self.seconds = 0
+    self.updateTimerTime()
+    self.start()
+  }
+
   private func tick() {
     guard let timerTime = self.timerTime else { return }
+
+    if self.countingUp {
+      self.seconds = TimerLogic.stopwatchSeconds(since: timerTime)
+      if self.seconds >= TimerLogic.maxStopwatchSeconds {
+        self.stop()
+        self.postAccessibilityValueChanged()
+      }
+      return
+    }
 
     let secondsRemaining = CGFloat(timerTime.timeIntervalSinceNow)
 
@@ -223,22 +250,12 @@ extension MVClockView {
   override func accessibilityValue() -> Any? { self.accessibilityTimerDescription }
 
   private var accessibilityTimerDescription: String {
-    let mins = Int(self.minutes)
-    let secs = Int(self.seconds.truncatingRemainder(dividingBy: 60))
-
-    if self.seconds <= 0, self.timerTask == nil {
-      return "Ready"
-    }
-
-    let timeDescription = TimerLogic.accessibilityTimeDescription(minutes: mins, seconds: secs)
-
-    if self.paused {
-      return "Paused at \(timeDescription)"
-    }
-    if self.timerTask != nil {
-      return "\(timeDescription) remaining"
-    }
-    return timeDescription
+    TimerLogic.accessibilityStatus(
+      seconds: self.seconds,
+      isRunning: self.timerTask != nil,
+      isPaused: self.paused,
+      countingUp: self.countingUp
+    )
   }
 
   func postAccessibilityValueChanged() {

@@ -11,6 +11,13 @@
       <cocoa class="TimerScriptCommand"/>
     </command>
 
+    <command name="start stopwatch" code="TMRsSTPW" description="Start counting up from zero.">
+      <parameter name="window" code="TMRw" type="integer" optional="yes" description="Window number (1-based, default 1).">
+        <cocoa key="window"/>
+      </parameter>
+      <cocoa class="TimerScriptCommand"/>
+    </command>
+
     <command name="stop timer" code="TMRsSTPP" description="Stop the timer.">
       <parameter name="window" code="TMRw" type="integer" optional="yes" description="Window number (1-based, default 1).">
         <cocoa key="window"/>

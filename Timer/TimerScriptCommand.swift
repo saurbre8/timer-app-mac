@@ -7,6 +7,9 @@ final class TimerScriptCommand: NSScriptCommand {
     case "start timer":
       command = self.directParameter as? String ?? ""
 
+    case "start stopwatch":
+      command = "up"
+
     case "stop timer":
       command = "stop"
 
