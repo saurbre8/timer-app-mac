@@ -5,6 +5,9 @@ on:
 
 name: Upload Release Asset
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Upload Release Asset
@@ -13,19 +16,40 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Work out version from tag
+        id: version
+        run: |
+          # v2.2.0 or 2.2.0 -> 2.2.0; anything else keeps the version from the project file
+          version="${GITHUB_REF_NAME#v}"
+          if echo "$version" | grep -Eq '^[0-9]+(\.[0-9]+){1,2}$'; then
+            echo "override=MARKETING_VERSION=$version" >> "$GITHUB_OUTPUT"
+          else
+            echo "override=" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Clean project
         run: xcodebuild clean
 
       - name: Build project
-        run: xcodebuild build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO
+        run: |
+          xcodebuild build \
+            -configuration Release \
+            SYMROOT="$PWD/build" \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO \
+            ${{ steps.version.outputs.override }}
+
+      - name: Ad-hoc sign and verify
+        run: |
+          app="build/Release/Timer.app"
+          test -d "$app"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
 
       - name: Zip up
-        run: |
-          cd ./build/Release/
-          zip -r "../../Timer.app.zip" "Timer.app/"
+        run: ditto -c -k --sequesterRsrc --keepParent build/Release/Timer.app Timer.app.zip
 
       - name: Create Release and Upload Asset
         uses: softprops/action-gh-release@v2
         with:
-          draft: true
+          generate_release_notes: true
           files: Timer.app.zip
