@@ -30,14 +30,20 @@ jobs:
           fi
 
       - name: Clean project
-        run: xcodebuild clean
+        run: xcodebuild -scheme Timer -configuration Release clean
 
       - name: Build project
+        # Release without ONLY_ACTIVE_ARCH builds arm64+x86_64; arm64 cross-compile
+        # on Intel runners fails. Ship the runner-native slice (x86_64 runs via Rosetta).
         run: |
           xcodebuild build \
+            -scheme Timer \
             -configuration Release \
+            -destination "platform=macOS,arch=$(uname -m)" \
+            ARCHS="$(uname -m)" \
+            ONLY_ACTIVE_ARCH=YES \
             SYMROOT="$PWD/build" \
-            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
             ${{ steps.version.outputs.override }}
 
       - name: Ad-hoc sign and verify

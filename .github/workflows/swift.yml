@@ -15,9 +15,28 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+    # Bare `xcodebuild build` defaults to Release, which builds arm64+x86_64.
+    # Cross-compiling arm64 on Intel fails; pin to the runner's native arch.
     - name: Clean
-      run: xcodebuild clean
+      run: xcodebuild -scheme Timer -configuration Debug clean
     - name: Build
-      run: xcodebuild build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO
+      run: >
+        xcodebuild build
+        -scheme Timer
+        -configuration Debug
+        -destination "platform=macOS,arch=$(uname -m)"
+        ARCHS="$(uname -m)"
+        ONLY_ACTIVE_ARCH=YES
+        CODE_SIGN_IDENTITY=""
+        CODE_SIGNING_REQUIRED=NO
+        CODE_SIGNING_ALLOWED=NO
     - name: Test
-      run: xcodebuild test -scheme Timer -destination 'platform=macOS' CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO
+      run: >
+        xcodebuild test
+        -scheme Timer
+        -destination "platform=macOS,arch=$(uname -m)"
+        ARCHS="$(uname -m)"
+        ONLY_ACTIVE_ARCH=YES
+        CODE_SIGN_IDENTITY=""
+        CODE_SIGNING_REQUIRED=NO
+        CODE_SIGNING_ALLOWED=NO
